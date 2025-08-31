@@ -9,9 +9,30 @@ import {
 } from './definitions';
 import { formatCurrency } from './utils';
 
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
+// Check if database URL is configured
+const isDbConfigured = process.env.POSTGRES_URL && process.env.POSTGRES_URL.trim() !== '';
+const sql = isDbConfigured ? postgres(process.env.POSTGRES_URL!, { ssl: 'require' }) : null;
 
 export async function fetchRevenue() {
+  // Return placeholder data if database is not configured
+  if (!isDbConfigured) {
+    console.log('Database not configured, returning placeholder data');
+    return [
+      { month: 'Jan', revenue: 2000 },
+      { month: 'Feb', revenue: 1800 },
+      { month: 'Mar', revenue: 2200 },
+      { month: 'Apr', revenue: 2500 },
+      { month: 'May', revenue: 2300 },
+      { month: 'Jun', revenue: 3200 },
+      { month: 'Jul', revenue: 3500 },
+      { month: 'Aug', revenue: 3700 },
+      { month: 'Sep', revenue: 2500 },
+      { month: 'Oct', revenue: 2800 },
+      { month: 'Nov', revenue: 3000 },
+      { month: 'Dec', revenue: 4800 },
+    ];
+  }
+
   try {
     // Artificially delay a response for demo purposes.
     // Don't do this in production :)
@@ -19,7 +40,7 @@ export async function fetchRevenue() {
     // console.log('Fetching revenue data...');
     // await new Promise((resolve) => setTimeout(resolve, 3000));
 
-    const data = await sql<Revenue[]>`SELECT * FROM revenue`;
+    const data = await sql!<Revenue[]>`SELECT * FROM revenue`;
 
     // console.log('Data fetch completed after 3 seconds.');
 
@@ -31,8 +52,50 @@ export async function fetchRevenue() {
 }
 
 export async function fetchLatestInvoices() {
+  // Return placeholder data if database is not configured
+  if (!isDbConfigured) {
+    console.log('Database not configured, returning placeholder invoice data');
+    return [
+      {
+        id: '1',
+        name: 'John Doe',
+        image_url: '/customers/evil-rabbit.png',
+        email: 'john@example.com',
+        amount: '$1,200.00',
+      },
+      {
+        id: '2',
+        name: 'Jane Smith',
+        image_url: '/customers/delba-de-oliveira.png',
+        email: 'jane@example.com',
+        amount: '$800.50',
+      },
+      {
+        id: '3',
+        name: 'Bob Johnson',
+        image_url: '/customers/lee-robinson.png',
+        email: 'bob@example.com',
+        amount: '$1,500.75',
+      },
+      {
+        id: '4',
+        name: 'Alice Wilson',
+        image_url: '/customers/michael-novotny.png',
+        email: 'alice@example.com',
+        amount: '$600.25',
+      },
+      {
+        id: '5',
+        name: 'Charlie Brown',
+        image_url: '/customers/amy-burns.png',
+        email: 'charlie@example.com',
+        amount: '$2,100.00',
+      },
+    ];
+  }
+
   try {
-    const data = await sql<LatestInvoiceRaw[]>`
+    const data = await sql!<LatestInvoiceRaw[]>`
       SELECT invoices.amount, customers.name, customers.image_url, customers.email, invoices.id
       FROM invoices
       JOIN customers ON invoices.customer_id = customers.id
@@ -51,13 +114,24 @@ export async function fetchLatestInvoices() {
 }
 
 export async function fetchCardData() {
+  // Return placeholder data if database is not configured
+  if (!isDbConfigured) {
+    console.log('Database not configured, returning placeholder card data');
+    return {
+      numberOfCustomers: 12,
+      numberOfInvoices: 25,
+      totalPaidInvoices: '$15,750.00',
+      totalPendingInvoices: '$3,245.00',
+    };
+  }
+
   try {
     // You can probably combine these into a single SQL query
     // However, we are intentionally splitting them to demonstrate
     // how to initialize multiple queries in parallel with JS.
-    const invoiceCountPromise = sql`SELECT COUNT(*) FROM invoices`;
-    const customerCountPromise = sql`SELECT COUNT(*) FROM customers`;
-    const invoiceStatusPromise = sql`SELECT
+    const invoiceCountPromise = sql!`SELECT COUNT(*) FROM invoices`;
+    const customerCountPromise = sql!`SELECT COUNT(*) FROM customers`;
+    const invoiceStatusPromise = sql!`SELECT
          SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS "paid",
          SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END) AS "pending"
          FROM invoices`;
@@ -90,10 +164,14 @@ export async function fetchFilteredInvoices(
   query: string,
   currentPage: number,
 ) {
+  if (!isDbConfigured) {
+    return [];
+  }
+
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   try {
-    const invoices = await sql<InvoicesTable[]>`
+    const invoices = await sql!<InvoicesTable[]>`
       SELECT
         invoices.id,
         invoices.amount,
@@ -122,8 +200,12 @@ export async function fetchFilteredInvoices(
 }
 
 export async function fetchInvoicesPages(query: string) {
+  if (!isDbConfigured) {
+    return 1;
+  }
+
   try {
-    const data = await sql`SELECT COUNT(*)
+    const data = await sql!`SELECT COUNT(*)
     FROM invoices
     JOIN customers ON invoices.customer_id = customers.id
     WHERE
@@ -143,8 +225,12 @@ export async function fetchInvoicesPages(query: string) {
 }
 
 export async function fetchInvoiceById(id: string) {
+  if (!isDbConfigured) {
+    return null;
+  }
+
   try {
-    const data = await sql<InvoiceForm[]>`
+    const data = await sql!<InvoiceForm[]>`
       SELECT
         invoices.id,
         invoices.customer_id,
@@ -154,7 +240,7 @@ export async function fetchInvoiceById(id: string) {
       WHERE invoices.id = ${id};
     `;
 
-    const invoice = data.map((invoice) => ({
+    const invoice = data.map((invoice: any) => ({
       ...invoice,
       // Convert amount from cents to dollars
       amount: invoice.amount / 100,
@@ -168,8 +254,12 @@ export async function fetchInvoiceById(id: string) {
 }
 
 export async function fetchCustomers() {
+  if (!isDbConfigured) {
+    return [];
+  }
+
   try {
-    const customers = await sql<CustomerField[]>`
+    const customers = await sql!<CustomerField[]>`
       SELECT
         id,
         name
@@ -185,8 +275,12 @@ export async function fetchCustomers() {
 }
 
 export async function fetchFilteredCustomers(query: string) {
+  if (!isDbConfigured) {
+    return [];
+  }
+
   try {
-    const data = await sql<CustomersTableType[]>`
+    const data = await sql!<CustomersTableType[]>`
 		SELECT
 		  customers.id,
 		  customers.name,
@@ -204,7 +298,7 @@ export async function fetchFilteredCustomers(query: string) {
 		ORDER BY customers.name ASC
 	  `;
 
-    const customers = data.map((customer) => ({
+    const customers = data.map((customer: any) => ({
       ...customer,
       total_pending: formatCurrency(customer.total_pending),
       total_paid: formatCurrency(customer.total_paid),
