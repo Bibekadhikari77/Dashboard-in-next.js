@@ -17,6 +17,10 @@ export async function fetchRevenue() {
   // Return placeholder data if database is not configured
   if (!isDbConfigured) {
     console.log('Database not configured, returning placeholder data');
+    // Simulate slow data fetch even with placeholder data for Chapter 8 demo
+    console.log('Fetching revenue data...');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    console.log('Data fetch completed after 3 seconds.');
     return [
       { month: 'Jan', revenue: 2000 },
       { month: 'Feb', revenue: 1800 },
@@ -37,12 +41,12 @@ export async function fetchRevenue() {
     // Artificially delay a response for demo purposes.
     // Don't do this in production :)
 
-    // console.log('Fetching revenue data...');
-    // await new Promise((resolve) => setTimeout(resolve, 3000));
+    console.log('Fetching revenue data...');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
 
     const data = await sql!<Revenue[]>`SELECT * FROM revenue`;
 
-    // console.log('Data fetch completed after 3 seconds.');
+    console.log('Data fetch completed after 3 seconds.');
 
     return data;
   } catch (error) {
